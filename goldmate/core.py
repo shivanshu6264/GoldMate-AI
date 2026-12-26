@@ -1,7 +1,7 @@
 """Exact amounts, replaceable sample price feed and calendar rules."""
 from datetime import date, datetime, timedelta
 from calendar import monthrange
-from decimal import Decimal as D, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal as D, InvalidOperation, ROUND_HALF_UP, ROUND_DOWN
 import os
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -52,7 +52,7 @@ def quote(amount):
     # Amount is an all-in budget. Reconcile tax as the remainder in paise.
     price = rate()
     base = (amount / D("1.03")).quantize(PAISA, rounding=ROUND_HALF_UP)
-    weight = (base / price).quantize(UNIT, rounding=ROUND_HALF_UP)
+    weight = (base / price).quantize(UNIT, rounding=ROUND_DOWN)
     return dict(total_inr=str(amount), net_inr=str(base), gst_inr=str(amount - base),
                 price_inr_g=str(price), grams=str(weight), simulated=True)
 
