@@ -4,7 +4,7 @@ import re
 from datetime import timedelta
 
 import httpx
-from .core import money
+from .core import money, rate
 
 ANSWERS = {
     "gold": "Gold prices can fall. Consider your time horizon, costs and need for cash. "
@@ -65,7 +65,7 @@ def route(message,today):
     if re.search(r"\b(fd|fixed deposit|fds)\b",text):
         label,via = classify(text,"compare")
         return said(label,via=via)
-    if re.search(r"\b(grams?|g|kg)\b",text) and re.search(r"\d+\s*(grams?|g|kg)\b",text):
+    if re.search(r"\d+\s*(grams?|g|kg)\b",text):
         return said("clarify","Use an INR budget rather than a weight.")
     start = re.search(r"\b\d{4}-\d\d-\d\d\b",text)
     day = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)\b",text)
@@ -73,13 +73,19 @@ def route(message,today):
     cleaned = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "",cleaned)
     numbers = re.findall(r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)",cleaned)
     if not numbers:
+        if gold and not sip and re.search(r"price|rate|bhaav|bhav",text):
+            return said("price", f"Simulated price INR {rate()}/g plus 3% GST. Provide an INR budget for a preview.")
         fallback = "sip_info" if sip else "safety" if re.search(r"safe|risk",text) else "gold"
         label,via = classify(text,fallback)
         return said(label,via=via)
-    if len(numbers)!=1 or re.search(r"\d\s*(?:k|lakh|crore|million|percent|%)|[$€£]|\busd\b",cleaned):
+    if len(numbers)!=1 or re.search(r"\d\s*(?:k\b|lakh|crore|million|percent|%)|[$€£]|\busd\b",cleaned):
         return said("clarify","Please give one full INR amount and use YYYY-MM-DD for dates.")
+    if re.search(r"\d+\s*(?:years?|months?|days?|weeks?|saal|din)\b", cleaned):
+        return said("clarify","What INR amount should I use?")
     amount = str(money(numbers[0],100 if sip else 10))
     if sip:
+        if re.search(r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|next week|next month)\b", text):
+            return said("clarify","Provide a specific YYYY-MM-DD start date.")
         patterns = {"daily":r"daily|every day|per day|roz",
                     "weekly":r"weekly|every week|per week",
                     "monthly":r"monthly|every month|per month|a month"}
