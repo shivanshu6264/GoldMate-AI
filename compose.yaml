@@ -1,0 +1,12 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - local_data:/srv/data
+    environment:
+      GEMINI_MODEL: "${GEMINI_MODEL:-}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+volumes:
+  local_data:
